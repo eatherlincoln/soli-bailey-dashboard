@@ -1,4 +1,4 @@
-import { supabase } from "@supabaseClient";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -6,56 +6,46 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const supabaseUrl = "https://gmprigvmotrdrayxacnl.supabase.co";
-const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const supabaseUrl =
+  Deno.env.get("SUPABASE_URL") ?? Deno.env.get("SERVICE_URL") ?? "";
+const supabaseServiceKey =
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
+  Deno.env.get("SERVICE_ROLE_KEY") ??
+  "";
 const youtubeApiKey = Deno.env.get("YOUTUBE_API_KEY");
 
 Deno.serve(async (req) => {
-  // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    if (!youtubeApiKey) {
-      throw new Error("YouTube API key not configured");
-    }
+    if (!youtubeApiKey) throw new Error("YouTube API key not configured");
+    if (!supabaseUrl) throw new Error("SUPABASE_URL not configured");
+    if (!supabaseServiceKey) throw new Error("Supabase service key not configured");
 
-    if (!supabaseServiceKey) {
-      throw new Error("Supabase service key not configured");
-    }
-
-    // Get the authorization header to verify user access
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      throw new Error("Authorization header required");
-    }
+    if (!authHeader) throw new Error("Authorization header required");
 
-    // Create Supabase client for auth verification
     const supabaseAuth = createClient(
       supabaseUrl,
       Deno.env.get("SUPABASE_ANON_KEY") || ""
     );
 
-    // Verify the user token
     const token = authHeader.replace("Bearer ", "");
     const {
       data: { user },
       error: authError,
     } = await supabaseAuth.auth.getUser(token);
-
-    if (authError || !user) {
-      throw new Error("Invalid or expired token");
-    }
+    if (authError || !user) throw new Error("Invalid or expired token");
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Sheldon Simkus YouTube channel ID (extracted from @sheldonsimkus)
-    const channelId = "UCKp8YgCM8wfzNHqGY0_Fhfg"; // You may need to verify this ID
+    const channelId = Deno.env.get("YOUTUBE_CHANNEL_ID") ?? "";
+    if (!channelId) throw new Error("YOUTUBE_CHANNEL_ID not configured");
 
     console.log("Fetching YouTube stats for channel:", channelId);
 
-    // Fetch channel statistics from YouTube Data API v3
     const youtubeResponse = await fetch(
       `https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${channelId}&key=${youtubeApiKey}`
     );
@@ -74,11 +64,9 @@ Deno.serve(async (req) => {
     }
 
     const stats = youtubeData.items[0].statistics;
-
-    // Extract the statistics
     const channelStats = {
       channel_id: channelId,
-      user_id: user.id, // Associate with the authenticated user
+      user_id: user.id,
       subscriber_count: parseInt(stats.subscriberCount || "0"),
       view_count: parseInt(stats.viewCount || "0"),
       video_count: parseInt(stats.videoCount || "0"),
@@ -86,7 +74,6 @@ Deno.serve(async (req) => {
 
     console.log("Parsed stats:", channelStats);
 
-    // Insert or update the stats in the database (user-specific)
     const { data, error } = await supabase
       .from("youtube_stats")
       .upsert(channelStats, {
@@ -96,10 +83,7 @@ Deno.serve(async (req) => {
       .select()
       .single();
 
-    if (error) {
-      console.error("Database error:", error);
-      throw new Error(`Database error: ${error.message}`);
-    }
+    if (error) throw new Error(`Database error: ${error.message}`);
 
     console.log("Successfully updated YouTube stats:", data);
 
@@ -109,21 +93,16 @@ Deno.serve(async (req) => {
         data: channelStats,
         message: "YouTube stats updated successfully",
       }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
     console.error("Error in fetch-youtube-stats function:", error);
     return new Response(
       JSON.stringify({
-        error: error.message,
+        error: (error as Error).message,
         success: false,
       }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });
