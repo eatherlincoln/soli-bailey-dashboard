@@ -7,18 +7,18 @@ type Platform = "instagram" | "youtube" | "tiktok";
 
 type StatRowUI = {
   platform: Platform;
-  followers: string; // raw string for input
+  follower_count: string; // raw string for input
   monthly_views: string; // raw string for input
-  engagement: string; // raw string for input (we still allow manual edits)
+  engagement_rate: string; // raw string for input (percent)
 };
 
 const PLATFORMS: Platform[] = ["instagram", "youtube", "tiktok"];
 
 const emptyRow = (platform: Platform): StatRowUI => ({
   platform,
-  followers: "",
+  follower_count: "",
   monthly_views: "",
-  engagement: "",
+  engagement_rate: "",
 });
 
 const toInt = (v: string): number | null => {
@@ -37,6 +37,8 @@ const toFloat = (v: string): number | null => {
 
 export default function StatsForm() {
   const { tick } = useRefreshSignal();
+  // Always write to the public user id so the public dashboard sees the data
+  const userId = (import.meta as any).env?.VITE_PUBLIC_USER_ID ?? null;
 
   const [rows, setRows] = useState<Record<Platform, StatRowUI>>({
     instagram: emptyRow("instagram"),
@@ -52,6 +54,13 @@ export default function StatsForm() {
     let alive = true;
     (async () => {
       setLoading(true);
+      const query = supabase
+        .from("platform_stats")
+        .select("*")
+        .in("platform", PLATFORMS);
+
+      if (userId) query.eq("user_id", userId);
+
       const { data, error } = await supabase
         .from("platform_stats")
         .select("*")
@@ -70,9 +79,9 @@ export default function StatsForm() {
         if (hit) {
           next[p] = {
             platform: p,
-            followers: (hit.followers ?? "").toString(),
+            follower_count: (hit.follower_count ?? "").toString(),
             monthly_views: (hit.monthly_views ?? "").toString(),
-            engagement: (hit.engagement ?? "").toString(),
+            engagement_rate: (hit.engagement_rate ?? "").toString(),
           };
         }
       }
@@ -100,18 +109,20 @@ export default function StatsForm() {
     setSaving(true);
     setMsg(null);
     try {
+      if (!userId) throw new Error("Missing user id; please sign in again.");
       const timestamp = new Date().toISOString();
       const payload = PLATFORMS.map((p) => ({
+        user_id: userId,
         platform: p,
-        followers: toInt(rows[p].followers),
+        follower_count: toInt(rows[p].follower_count),
         monthly_views: toInt(rows[p].monthly_views),
-        engagement: toFloat(rows[p].engagement), // optional; admin may type or leave blank
+        engagement_rate: toFloat(rows[p].engagement_rate),
         updated_at: timestamp,
       }));
 
       const { error } = await supabase
         .from("platform_stats")
-        .upsert(payload, { onConflict: "platform" });
+        .upsert(payload, { onConflict: "user_id,platform" });
 
       if (error) throw error;
 
@@ -203,8 +214,8 @@ function PlatformCard({
         <Field
           label="Followers"
           placeholder="e.g. 38700"
-          value={row.followers}
-          onChange={(v) => onChange(row.platform, "followers", v)}
+          value={row.follower_count}
+          onChange={(v) => onChange(row.platform, "follower_count", v)}
           disabled={disabled}
           alignRight
         />
@@ -220,8 +231,8 @@ function PlatformCard({
           label="Engagement"
           placeholder="e.g. 2.01"
           suffix="%"
-          value={row.engagement}
-          onChange={(v) => onChange(row.platform, "engagement", v)}
+          value={row.engagement_rate}
+          onChange={(v) => onChange(row.platform, "engagement_rate", v)}
           disabled={disabled}
           alignRight
         />

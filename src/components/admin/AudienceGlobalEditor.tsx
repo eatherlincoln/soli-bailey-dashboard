@@ -38,6 +38,8 @@ function toStr(n: any) {
 
 export default function AudienceGlobalEditor() {
   const { tick } = useRefreshSignal();
+  // Always write to the public user id so public dashboard matches admin
+  const userId = (import.meta as any).env?.VITE_PUBLIC_USER_ID ?? null;
   const [form, setForm] = useState<FormState>(emptyForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -47,11 +49,13 @@ export default function AudienceGlobalEditor() {
   useEffect(() => {
     let alive = true;
     (async () => {
+      if (!userId) return;
       setLoading(true);
       const { data, error } = await supabase
-        .from("audience")
+        .from("platform_audience")
         .select("*")
-        .eq("id", "global")
+        .eq("user_id", userId)
+        .eq("platform", "instagram")
         .limit(1)
         .maybeSingle();
 
@@ -64,10 +68,10 @@ export default function AudienceGlobalEditor() {
       }
 
       if (data) {
-        const gender_men = toStr(data.gender_men);
-        const gender_women = toStr(data.gender_women);
+        const gender_men = toStr(data.gender?.men);
+        const gender_women = toStr(data.gender?.women);
 
-        const ages = data.age_bands || {};
+        const ages = data.age_groups || data.age_bands || {};
         const countries = Array.isArray(data.countries) ? data.countries : [];
         const cities = Array.isArray(data.cities) ? data.cities : [];
 
@@ -120,9 +124,15 @@ export default function AudienceGlobalEditor() {
         setForm(next);
       } else {
         // ensure there is a row to upsert against
-        await supabase
-          .from("audience")
-          .upsert([{ id: "global" }], { onConflict: "id" });
+        await supabase.from("platform_audience").upsert(
+          [
+            {
+              user_id: userId,
+              platform: "instagram",
+            },
+          ],
+          { onConflict: "user_id,platform" }
+        );
       }
 
       setLoading(false);
@@ -131,7 +141,7 @@ export default function AudienceGlobalEditor() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [userId]);
 
   // helpers for updating state
   const setGender = (key: "men" | "women", v: string) =>
@@ -159,6 +169,8 @@ export default function AudienceGlobalEditor() {
     setSaving(true);
     setMsg(null);
     try {
+      if (!userId) throw new Error("Missing user id; please sign in again.");
+
       // Build a loose object reflecting the form, then normalize
       const raw = {
         gender: { men: form.gender.men, women: form.gender.women },
@@ -175,18 +187,24 @@ export default function AudienceGlobalEditor() {
       const normalized = normalizeAudiencePayload(raw);
 
       const payload = {
-        id: "global",
-        gender_men: normalized.gender_men,
-        gender_women: normalized.gender_women,
-        age_bands: normalized.age_bands,
-        countries: normalized.countries,
-        cities: normalized.cities,
-        updated_at: new Date().toISOString(),
-      };
+  user_id: userId,
+  platform: "instagram",
+  gender: { men: normalized.gender_men, women: normalized.gender_women },
+  age_groups: {
+    "18-24": Number(form.ages["18-24"] || 0),
+    "25-34": Number(form.ages["25-34"] || 0),
+    "35-44": Number(form.ages["35-44"] || 0),
+    "45-54": Number(form.ages["45-54"] || 0),
+  },
+  countries: normalized.countries,
+  cities: normalized.cities,
+  updated_at: new Date().toISOString(),
+};
+
 
       const { error } = await supabase
-        .from("audience")
-        .upsert([payload], { onConflict: "id" });
+        .from("platform_audience")
+        .upsert([payload], { onConflict: "user_id,platform" });
 
       if (error) throw error;
 

@@ -25,11 +25,11 @@ export default function PartnershipOpportunities() {
           Partnership Opportunities
         </h2>
         <p className="text-white/90 text-sm sm:text-base leading-relaxed">
-          Partner with Sheldon Simkus — a rising force in surf media whose
+          Partner with Soli Bailey — a rising force in surf media whose
           authentic lifestyle content and world-class surfing consistently
           engage audiences across Australia and globally. With proven
           performance metrics and the credibility to cut through in surf
-          culture, Sheldon offers brands a unique opportunity to align with a
+          culture, Soli offers brands a unique opportunity to align with a
           content creator who delivers both reach and real impact.
         </p>
       </div>
@@ -38,17 +38,17 @@ export default function PartnershipOpportunities() {
         <Tile
           n={1}
           title="Content Collaborations"
-          body="Custom video and photo content created with your brand seamlessly integrated into Sheldon's authentic surf lifestyle. Ideal for brands wanting to tap into surf culture with credibility and creativity."
+          body="Custom video and photo content created with your brand seamlessly integrated into Soli's authentic surf lifestyle. Ideal for brands wanting to tap into surf culture with credibility and creativity."
         />
         <Tile
           n={2}
           title="Brand Ambassador"
-          body="Ongoing partnerships that put your products front and center across Sheldon's platforms and surf career, building trust, consistency, and long-term equity with his engaged audience."
+          body="Ongoing partnerships that put your products front and center across Soli's platforms and surf career, building trust, consistency, and long-term equity with his engaged audience."
         />
         <Tile
           n={3}
           title="Event & Travel Integration"
-          body="Leverage Sheldon's global surf schedule, trips, and competitions to position your brand in premium, culturally relevant moments for high-visibility exposure with impact."
+          body="Leverage Soli's global surf schedule, trips, and competitions to position your brand in premium, culturally relevant moments for high-visibility exposure with impact."
         />
         <Tile
           n={4}

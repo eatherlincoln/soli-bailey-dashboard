@@ -1,28 +1,23 @@
 import React from "react";
 
-const AVATAR = "/lovable-uploads/sheldon-profile.png";
+const AVATAR = "soli-headshot.png";
 
 export default function AboutSection() {
   return (
     <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5">
       <img
         src={AVATAR}
-        alt="Sheldon Simkus"
-        className="h-14 w-14 sm:h-16 sm:w-16 rounded-full object-cover ring-1 ring-black/5"
+        alt="Soli Bailey"
+        className="h-42 w-42 sm:h-32 sm:w-32 rounded-full object-cover ring-1 ring-black/5"
       />
 
       <div className="flex-1">
         <h2 className="text-lg sm:text-xl font-semibold text-neutral-900">
-          About Sheldon
+          About Soli
         </h2>
 
         <p className="mt-1 text-[13.5px] sm:text-sm leading-relaxed text-neutral-700">
-          Sheldon Simkus is a professional surfer with proven global reach, a
-          trusted voice in surf culture, and a track record of delivering
-          measurable value for partners. His ability to combine high-performance
-          surfing with authentic, creative storytelling has established him as a
-          unique content creator whose work consistently generates strong
-          exposure and return on investment.
+          Soli Bailey hails from the hippie–friendly, laid-back town of Byron Bay. Soli won the ASP Australasia Pro Junior Series back in 2014 and has quietly gone about climbing the world surfing ranks up into the WSL world tour . Having surfed since the age of two, he realized pretty quickly he had little dreams for anything else, but to surf. So far, he has managed to live his dream, traveling the world establishing an impressive competitive career. From qualification to winning the prestige pipe masters and culminating with the opportunity to wear the Aboriginal flag on his jersey as a proud Indigenous Australian.
         </p>
 
         <div className="mt-3 flex flex-wrap gap-2">

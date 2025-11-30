@@ -6,32 +6,32 @@ type Platform = "instagram" | "youtube" | "tiktok";
 
 type StatRow = {
   platform: Platform;
-  followers: number;
+  follower_count: number;
   monthly_views: number;
-  engagement: number;
+  engagement_rate: number;
   updated_at: string | null;
 };
 
 type DeltaRow = {
-  followers: number | null;
+  follower_count: number | null;
   monthly_views: number | null;
-  engagement: number | null;
+  engagement_rate: number | null;
 };
 
 const PLATFORMS: Platform[] = ["instagram", "youtube", "tiktok"];
 
 const emptyRow = (platform: Platform): StatRow => ({
   platform,
-  followers: 0,
+  follower_count: 0,
   monthly_views: 0,
-  engagement: 0,
+  engagement_rate: 0,
   updated_at: null,
 });
 
 const emptyDelta = (): DeltaRow => ({
-  followers: null,
+  follower_count: null,
   monthly_views: null,
-  engagement: null,
+  engagement_rate: null,
 });
 
 export function usePlatformStats() {
@@ -73,26 +73,30 @@ export function usePlatformStats() {
           if (!PLATFORMS.includes(platform)) return;
           nextStats[platform] = {
             platform,
-            followers: Number(row.followers ?? 0),
+            follower_count: Number(row.follower_count ?? row.followers ?? 0),
             monthly_views: Number(row.monthly_views ?? 0),
-            engagement: Number(row.engagement ?? 0),
+            engagement_rate: Number(row.engagement_rate ?? row.engagement ?? 0),
             updated_at: row.updated_at ?? null,
           };
           nextDeltas[platform] = {
-            followers:
-              typeof row.followers_delta === "number"
-                ? row.followers_delta
-                : null,
+            follower_count:
+              typeof row.follower_count_delta === "number"
+                ? row.follower_count_delta
+                : typeof row.followers_delta === "number"
+                  ? row.followers_delta
+                  : null,
             monthly_views:
               typeof row.views_delta === "number"
                 ? row.views_delta
                 : typeof row.monthly_views_delta === "number"
                   ? row.monthly_views_delta
                   : null,
-            engagement:
-              typeof row.engagement_delta === "number"
-                ? row.engagement_delta
-                : null,
+            engagement_rate:
+              typeof row.engagement_rate_delta === "number"
+                ? row.engagement_rate_delta
+                : typeof row.engagement_delta === "number"
+                  ? row.engagement_delta
+                  : null,
           };
 
           if (

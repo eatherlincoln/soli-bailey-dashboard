@@ -9,6 +9,7 @@ const corsHeaders = {
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ??
   "https://iekmymepjbqwlmqejidv.supabase.co";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const publicUserId = Deno.env.get("PUBLIC_USER_ID") ?? null;
 
 if (!serviceKey) {
   console.error("Missing SUPABASE_SERVICE_ROLE_KEY for public-dashboard");
@@ -28,14 +29,22 @@ Deno.serve(async (req) => {
     if (!serviceKey) {
       throw new Error("Service role key not configured");
     }
+    if (!publicUserId) {
+      throw new Error("PUBLIC_USER_ID not configured");
+    }
 
     const [statsRes, audienceRes, postsRes] = await Promise.all([
       supabase
         .from("platform_stats")
-        .select(
-          "platform, followers, monthly_views, engagement, followers_delta, views_delta, engagement_delta, updated_at"
-        ),
-      supabase.from("audience").select("*").eq("id", "global").maybeSingle(),
+        .select("*")
+        .eq("user_id", publicUserId)
+        .in("platform", PLATFORMS),
+      supabase
+        .from("platform_audience")
+        .select("gender,age_groups,countries,cities,updated_at")
+        .eq("user_id", publicUserId)
+        .eq("platform", "instagram")
+        .maybeSingle(),
       supabase
         .from("top_posts")
         .select(
